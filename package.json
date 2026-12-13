@@ -1,15 +1,21 @@
 {
-  "name": "development",
-  "version": "1.0.0",
+  "name": "ai-development-functions",
   "private": true,
   "type": "module",
+  "engines": {
+    "node": "22"
+  },
+  "main": "server.js",
   "scripts": {
     "dev": "node server.js",
-    "build": "node --check server.js",
-    "lint": "node --check server.js",
-    "start": "node server.js"
+    "build": "node --check server.js && node --check js/main.js",
+    "lint": "node --check server.js && node --check js/main.js",
+    "start": "node server.js",
+    "test": "node --test functions/test/handler.test.js"
   },
   "dependencies": {
-    "express": "^5.3.0"
+    "express": "^5.3.0",
+    "firebase-admin": "^14.6.0",
+    "firebase-functions": "^7.4.0"
   }
 }
