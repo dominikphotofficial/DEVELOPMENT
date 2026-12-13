@@ -1,0 +1,17 @@
+node_modules/
+.git/
+.github/
+.aistudio/
+.env*
+.gitignore
+.assetsignore
+server.js
+package.json
+package-lock.json
+bun.lock
+eslint.config.js
+firestore.rules
+firebase-blueprint.json
+firebase.json
+security_spec.md
+README.md

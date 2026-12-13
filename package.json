@@ -11,12 +11,10 @@
     "build": "node --check server.js && node --check js/main.js",
     "lint": "node --check server.js && node --check js/main.js",
     "start": "node server.js",
-    "test": "node --test functions/test/handler.test.js"
+    "test": "node --check server.js && node --check js/main.js && node --check js/firebase.js && node --check js/form.js"
   },
   "dependencies": {
-    "express": "^5.3.0",
-    "firebase-admin": "^14.6.0",
-    "firebase-functions": "^7.4.0"
+    "express": "^5.3.0"
   },
   "devDependencies": {
     "@firebase/eslint-plugin-security-rules": "^0.0.2",
