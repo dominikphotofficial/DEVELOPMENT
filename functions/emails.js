@@ -27,6 +27,6 @@ export function confirmation(language, reference) {
   const [subject, body, label, notYou] = CONFIRMATION[language] ?? CONFIRMATION.en;
   return {
     subject: `${subject} (${reference})`,
-    text: `${body}\n\n${label}: ${reference}\n\n${notYou}\n\nAI Development\nhttps://ai.dominikphotofficial.lt`,
+    text: `${body}\n\n${label}: ${reference}\n\n${notYou}\n\nAI Development\nhttps://dev.dominikphotofficial.lt`,
   };
 }

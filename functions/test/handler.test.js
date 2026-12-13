@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createHandler } from '../handler.js';
 import { CONSENT_VERSION } from '../shared/schema.js';
 
-const ORIGIN = 'https://ai.dominikphotofficial.lt';
+const ORIGIN = 'https://dev.dominikphotofficial.lt';
 
 function fakeDb() {
   const store = new Map();
@@ -34,7 +34,7 @@ async function call(handler, body, { method = 'POST', origin = ORIGIN, ip = '203
 
 const setup = () => {
   const db = fakeDb();
-  const handler = createHandler({ db, salt: () => 'salt', allowedOrigins: [ORIGIN], mailCollection: 'mail', notifyTo: 'ai@dominikphotofficial.lt' });
+  const handler = createHandler({ db, salt: () => 'salt', allowedOrigins: [ORIGIN], mailCollection: 'mail', notifyTo: 'dev@dominikphotofficial.lt' });
   return { db, handler, keys: (p) => [...db.store.keys()].filter((k) => k.startsWith(p)) };
 };
 

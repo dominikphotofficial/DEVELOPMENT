@@ -1,2 +1,2 @@
 // Public static configuration only (no server or API keys required).
-export const CONTACT_EMAIL = 'ai@dominikphotofficial.lt';
+export const CONTACT_EMAIL = 'dev@dominikphotofficial.lt';

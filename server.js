@@ -46,7 +46,6 @@ app.all('/api/submit', async (req, res, next) => {
       (origin === `https://${host}` || origin === `http://${host}`);
 
     const allowedOrigins = [
-      'https://ai.dominikphotofficial.lt',
       'https://dev.dominikphotofficial.lt',
       'http://localhost:3000',
       'http://127.0.0.1:3000',
@@ -58,7 +57,7 @@ app.all('/api/submit', async (req, res, next) => {
       salt: () => process.env.RATE_SALT || 'ai-studio-dev-rate-salt',
       allowedOrigins,
       mailCollection: process.env.MAIL_COLLECTION || 'mail',
-      notifyTo: process.env.NOTIFY_TO || 'ai@dominikphotofficial.lt',
+      notifyTo: process.env.NOTIFY_TO || 'dev@dominikphotofficial.lt',
     });
 
     await handler(req, res);

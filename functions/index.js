@@ -9,11 +9,11 @@ initializeApp();
 const db = getFirestore();
 
 const REGION = 'europe-west1';
-const ORIGINS = ['https://ai.dominikphotofficial.lt'];
+const ORIGINS = ['https://dev.dominikphotofficial.lt'];
 const RATE_SALT = defineSecret('RATE_SALT');
 // Must match the collection your Trigger Email extension is watching.
 const MAIL_COLLECTION = defineString('MAIL_COLLECTION', { default: 'mail' });
-const NOTIFY_TO = defineString('NOTIFY_TO', { default: 'ai@dominikphotofficial.lt' });
+const NOTIFY_TO = defineString('NOTIFY_TO', { default: 'dev@dominikphotofficial.lt' });
 
 export const submitProject = onRequest(
   { region: REGION, cors: ORIGINS, secrets: [RATE_SALT], maxInstances: 5, memory: '256MiB', timeoutSeconds: 30 },
