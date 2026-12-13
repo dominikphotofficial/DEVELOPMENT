@@ -66,6 +66,11 @@
           "type": "object",
           "description": "Optional category-specific questionnaire answers."
         },
+        "adminNotes": {
+          "type": "string",
+          "description": "Private review notes saved by the administrator.",
+          "maxLength": 2000
+        },
         "createdAt": {
           "type": "string",
           "format": "date-time",
@@ -97,7 +102,7 @@
   "firestore": {
     "/submissions/{submissionId}": {
       "schema": { "$ref": "#/entities/ProjectSubmission" },
-      "description": "Write-once project idea submissions readable only in the Firebase Console."
+      "description": "Publicly creatable project idea submissions readable, triageable, and deletable only by verified administrators."
     }
   }
 }

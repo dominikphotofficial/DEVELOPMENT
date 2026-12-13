@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Du+OJKJSbdUgz5nrHeWWINvez6XKDDU/tyj/5c2uvwo=' https://www.gstatic.com https://apis.google.com; connect-src 'self' https://*.cloudfunctions.net https://*.run.app https://*.googleapis.com https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.gstatic.com; frame-src 'self' https://*.firebaseapp.com https://accounts.google.com; img-src 'self' data: https://*.googleusercontent.com; base-uri 'self'; form-action 'self'; object-src 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="robots" content="noindex, nofollow">
+<title>Admin Panel — AI Development</title>
+<meta name="description" content="Private review console for incoming project submissions.">
+<meta name="theme-color" content="#f4f6f9">
+<link rel="icon" href="../favicon.ico" sizes="48x48">
+<link rel="icon" href="../icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="preload" href="../fonts/jost-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../fonts/manrope-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../style.css">
+<script>document.documentElement.classList.add('js')</script>
+<script type="module" src="../js/admin.js"></script>
+</head>
+<body id="top">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+<div class="wrap header-row">
+<a class="wordmark" href="../index.html" title="AI Development"><span class="brand-mark" aria-hidden="true"><img src="../assets/aistudio/Generated_Image_December_12__2026_-_2_39PM__1__a70af90e.png" alt=""></span><span>AI WebDev</span></a>
+<button class="nav-toggle btn btn--ghost btn--small" type="button" aria-expanded="false" aria-controls="site-nav" data-open="Menu" data-close="Close">Menu</button>
+<div class="site-nav" id="site-nav">
+<nav aria-label="Main"><ul class="nav-list">
+<li><a href="../index.html">Home</a></li>
+<li><a href="../pages/start.html">Project Form</a></li>
+<li><a href="../pages/privacy.html">Privacy</a></li>
+<li><a href="../pages/terms.html">Terms</a></li>
+</ul></nav>
+<div class="header-actions">
+<a class="btn btn--ghost btn--small" href="../index.html">Back to site</a>
+</div>
+</div>
+</div>
+</header>
+
+<main id="main">
+<div class="wrap admin-page">
+<div class="admin-page-head">
+<span class="sec-index">[admin · submission review]</span>
+<h1>Admin Panel</h1>
+<p class="muted">Review, triage, and manage project ideas sent through the public submission form.</p>
+</div>
+
+<section id="admin-loading" class="admin-gate-card" aria-live="polite">
+<p class="muted">Checking authentication state…</p>
+</section>
+
+<section id="admin-auth-gate" class="admin-gate-card" hidden>
+<h2>Administrator sign-in</h2>
+<p class="muted">Public visitors do not need an account to submit ideas. Sign in with your verified administrator Google account to read and manage submissions.</p>
+<div id="admin-auth-alert" class="alert" role="alert" hidden></div>
+<div class="actions">
+<button id="admin-signin-btn" type="button" class="btn">Sign in with Google</button>
+<a class="btn btn--ghost" href="../pages/start.html">Open public form</a>
+</div>
+</section>
+
+<section id="admin-denied" class="admin-gate-card" hidden>
+<h2>Access restricted</h2>
+<p class="muted">Signed in as <strong id="admin-denied-email"></strong>. Only verified administrator accounts (<span id="admin-allowed-list" class="mono small"></span>) can view or modify submissions.</p>
+<div class="actions">
+<button id="admin-switch-btn" type="button" class="btn">Switch Google account</button>
+<a class="btn btn--ghost" href="../index.html">Back to home</a>
+</div>
+</section>
+
+<section id="admin-workspace" hidden>
+<div class="admin-account-bar">
+<div class="admin-account-copy">
+<strong id="admin-user-name">Administrator</strong>
+<span id="admin-user-email" class="small muted"></span>
+</div>
+<div class="actions">
+<button id="admin-refresh-btn" type="button" class="btn btn--ghost btn--small">Refresh</button>
+<button id="admin-export-btn" type="button" class="btn btn--ghost btn--small">Export CSV</button>
+<button id="admin-signout-btn" type="button" class="btn btn--ghost btn--small">Sign out</button>
+</div>
+</div>
+
+<div id="admin-status-alert" class="alert" role="alert" hidden></div>
+
+<div class="admin-kpi-strip" aria-label="Submission counts">
+<div class="admin-kpi">
+<span class="small muted">Loaded</span>
+<strong id="stat-total" class="num">0</strong>
+</div>
+<div class="admin-kpi">
+<span class="small muted">New</span>
+<strong id="stat-new" class="num">0</strong>
+</div>
+<div class="admin-kpi">
+<span class="small muted">Reviewing</span>
+<strong id="stat-reviewing" class="num">0</strong>
+</div>
+<div class="admin-kpi">
+<span class="small muted">Accepted</span>
+<strong id="stat-accepted" class="num">0</strong>
+</div>
+</div>
+
+<div class="admin-toolbar">
+<div id="admin-status-filters" class="admin-filter-group" role="group" aria-label="Filter by status">
+<button type="button" class="admin-filter-btn is-active" data-status-filter="all" aria-pressed="true">All (0)</button>
+<button type="button" class="admin-filter-btn" data-status-filter="new" aria-pressed="false">New (0)</button>
+<button type="button" class="admin-filter-btn" data-status-filter="reviewing" aria-pressed="false">Reviewing (0)</button>
+<button type="button" class="admin-filter-btn" data-status-filter="accepted" aria-pressed="false">Accepted (0)</button>
+<button type="button" class="admin-filter-btn" data-status-filter="declined" aria-pressed="false">Declined (0)</button>
+</div>
+
+<div class="admin-search-controls">
+<label class="trap" for="admin-search">Search submissions</label>
+<input id="admin-search" type="search" placeholder="Search title, name, email, AID-…">
+<label class="trap" for="admin-lang-filter">Filter by language</label>
+<select id="admin-lang-filter">
+<option value="all">All languages</option>
+<option value="en">EN</option>
+<option value="lt">LT</option>
+<option value="ru">RU</option>
+</select>
+</div>
+</div>
+
+<div class="admin-split">
+<div class="admin-list-pane">
+<div class="admin-pane-head">
+<h2>Submissions</h2>
+<span id="admin-list-count" class="small muted num">0 shown</span>
+</div>
+<div id="admin-list" class="admin-list"></div>
+<div id="admin-load-more-wrap" class="admin-load-more" hidden>
+<button id="admin-load-more-btn" type="button" class="btn btn--ghost btn--small">Load older submissions</button>
+</div>
+</div>
+
+<div class="admin-detail-pane">
+<div id="admin-detail-empty" class="admin-empty">
+<h3>Select a submission</h3>
+<p class="small muted">Choose any item from the list to inspect details, update review status, or save private notes.</p>
+</div>
+<div id="admin-detail-body" class="admin-detail-body" hidden></div>
+</div>
+</div>
+</section>
+</div>
+</main>
+
+<footer class="site-footer">
+<div class="wrap">
+<p class="footer-sign" aria-hidden="true"><span class="brand-mark"><img src="../assets/aistudio/Generated_Image_December_12__2026_-_2_39PM__1__a70af90e.png" alt=""></span><span>AI WebDev</span></p>
+<div class="footer-row">
+<p>An independent initiative by Dominik Šuškevič. No cookies, no analytics, no tracking.</p>
+<nav aria-label="Legal"><ul>
+<li><a href="../pages/privacy.html">Privacy Policy</a></li>
+<li><a href="../pages/terms.html">Terms of Use</a></li>
+<li><a href="../pages/admin.html" aria-current="page">Admin</a></li>
+<li><a href="mailto:dev@dominikphotofficial.lt">dev@dominikphotofficial.lt</a></li>
+</ul></nav>
+</div>
+</div>
+</footer>
+</body>
+</html>

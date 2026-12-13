@@ -16,6 +16,23 @@ service cloud.firestore {
       return request.resource.data;
     }
 
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn() &&
+        request.auth.token.email_verified == true &&
+        request.auth.token.email in [
+          'dominikphotofficial.lt@gmail.com',
+          'dev@dominikphotofficial.lt'
+        ];
+    }
+
     function isValidAnswers(answers) {
       return answers is map &&
         answers.keys().hasOnly([
@@ -47,7 +64,7 @@ service cloud.firestore {
         data.keys().hasOnly([
           'name', 'email', 'language', 'title', 'category',
           'description', 'reference', 'status', 'consentGiven',
-          'consentVersion', 'answers', 'createdAt', 'updatedAt'
+          'consentVersion', 'answers', 'createdAt', 'updatedAt', 'adminNotes'
         ]) &&
         data.name is string && data.name.size() >= 2 && data.name.size() <= 100 &&
         data.email is string && data.email.size() >= 6 && data.email.size() <= 254 &&
@@ -56,19 +73,31 @@ service cloud.firestore {
         data.category is string && data.category in ['personal', 'portfolio', 'business', 'creative', 'landing', 'experimental', 'custom'] &&
         data.description is string && data.description.size() >= 30 && data.description.size() <= 4000 &&
         data.reference is string && data.reference.size() >= 12 && data.reference.size() <= 16 && data.reference.matches('^AID-[A-F0-9]{8}$') &&
-        data.status is string && data.status == 'new' &&
+        data.status is string && data.status in ['new', 'reviewing', 'accepted', 'declined'] &&
         data.consentGiven is bool && data.consentGiven == true &&
         data.consentVersion is string && data.consentVersion.size() >= 4 && data.consentVersion.size() <= 20 &&
         isValidAnswers(data.answers) &&
-        data.createdAt is timestamp && data.createdAt == request.time &&
-        data.updatedAt is timestamp && data.updatedAt == request.time;
+        (!('adminNotes' in data) || (data.adminNotes is string && data.adminNotes.size() <= 2000)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
     }
 
-    // Write-once dropbox: visitors can submit validated ideas without login,
-    // while reads/updates/deletes remain completely blocked from client SDKs.
+    // Visitors submit ideas without login; verified admins can list, inspect, triage, and delete submissions.
     match /submissions/{submissionId} {
-      allow read, update, delete: if false;
-      allow create: if isValidId(submissionId) && isValidSubmission(incoming());
+      allow get, list: if isAdmin();
+      allow create: if isValidId(submissionId) &&
+        isValidSubmission(incoming()) &&
+        incoming().status == 'new' &&
+        !('adminNotes' in incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() &&
+        isValidId(submissionId) &&
+        isValidSubmission(incoming()) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'adminNotes', 'updatedAt']) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(submissionId);
     }
   }
 }

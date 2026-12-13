@@ -14,10 +14,22 @@ export const OperationType = Object.freeze({
   WRITE: 'write',
 });
 
+export const ADMIN_EMAILS = Object.freeze([
+  'dominikphotofficial.lt@gmail.com',
+  'dev@dominikphotofficial.lt',
+]);
+
 let firebaseApp = null;
 let firestoreDb = null;
+let firebaseAuth = null;
 let initPromise = null;
+let authInitPromise = null;
 let connectionTested = false;
+
+export function isAdminUser(user) {
+  if (!user || !user.email || user.emailVerified !== true) return false;
+  return ADMIN_EMAILS.includes(user.email.toLowerCase());
+}
 
 export async function initFirebase() {
   if (initPromise) return initPromise;
@@ -45,6 +57,26 @@ export async function initFirebase() {
   return initPromise;
 }
 
+export async function initFirebaseAuth() {
+  if (authInitPromise) return authInitPromise;
+  authInitPromise = (async () => {
+    const { app, db, config } = await initFirebase();
+    const authModule = await import('https://www.gstatic.com/firebasejs/11.4.0/firebase-auth.js');
+    firebaseAuth = authModule.getAuth(app);
+    const googleProvider = new authModule.GoogleAuthProvider();
+    googleProvider.setCustomParameters({ prompt: 'select_account' });
+    return {
+      app,
+      db,
+      config,
+      auth: firebaseAuth,
+      googleProvider,
+      authModule,
+    };
+  })();
+  return authInitPromise;
+}
+
 async function testConnection(db) {
   try {
     await getDocFromServer(doc(db, 'test', 'connection'));
@@ -56,15 +88,22 @@ async function testConnection(db) {
 }
 
 export function handleFirestoreError(error, operationType, path) {
+  const user = firebaseAuth?.currentUser ?? null;
   const errInfo = {
     error: error instanceof Error ? error.message : String(error),
     authInfo: {
-      userId: null,
-      email: null,
-      emailVerified: null,
-      isAnonymous: null,
-      tenantId: null,
-      providerInfo: [],
+      userId: user?.uid ?? null,
+      email: user?.email ?? null,
+      emailVerified: user?.emailVerified ?? null,
+      isAnonymous: user?.isAnonymous ?? null,
+      tenantId: user?.tenantId ?? null,
+      providerInfo:
+        user?.providerData?.map((provider) => ({
+          providerId: provider.providerId ?? null,
+          displayName: provider.displayName ?? null,
+          email: provider.email ?? null,
+          photoUrl: provider.photoURL ?? null,
+        })) ?? [],
     },
     operationType,
     path,
