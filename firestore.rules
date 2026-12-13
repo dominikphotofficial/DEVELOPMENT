@@ -9,30 +9,11 @@ service cloud.firestore {
 
     // === Reusable Hardened Primitives ===
     function isValidId(id) {
-      return id is string && id.size() >= 8 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+      return id is string && id.size() >= 16 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
     }
 
     function incoming() {
       return request.resource.data;
-    }
-
-    function existing() {
-      return resource.data;
-    }
-
-    function isSignedIn() {
-      return request.auth != null;
-    }
-
-    function isVerifiedUser() {
-      return isSignedIn() && request.auth.token.email_verified == true;
-    }
-
-    function isAdmin() {
-      return isVerifiedUser() && (
-        request.auth.token.email == 'dominikphotofficial.lt@gmail.com' ||
-        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
-      );
     }
 
     function isValidAnswers(answers) {
@@ -59,17 +40,15 @@ service cloud.firestore {
 
     function isValidSubmission(data) {
       return data.keys().hasAll([
-          'ownerId', 'ownerEmail', 'name', 'email', 'language',
-          'title', 'category', 'description', 'reference', 'status',
-          'consentGiven', 'consentVersion', 'answers', 'createdAt', 'updatedAt'
+          'name', 'email', 'language', 'title', 'category',
+          'description', 'reference', 'status', 'consentGiven',
+          'consentVersion', 'answers', 'createdAt', 'updatedAt'
         ]) &&
         data.keys().hasOnly([
-          'ownerId', 'ownerEmail', 'name', 'email', 'language',
-          'title', 'category', 'description', 'reference', 'status',
-          'consentGiven', 'consentVersion', 'answers', 'createdAt', 'updatedAt'
+          'name', 'email', 'language', 'title', 'category',
+          'description', 'reference', 'status', 'consentGiven',
+          'consentVersion', 'answers', 'createdAt', 'updatedAt'
         ]) &&
-        data.ownerId is string && isValidId(data.ownerId) &&
-        data.ownerEmail is string && data.ownerEmail.size() >= 6 && data.ownerEmail.size() <= 254 &&
         data.name is string && data.name.size() >= 2 && data.name.size() <= 100 &&
         data.email is string && data.email.size() >= 6 && data.email.size() <= 254 &&
         data.language is string && data.language in ['en', 'lt', 'ru'] &&
@@ -77,60 +56,19 @@ service cloud.firestore {
         data.category is string && data.category in ['personal', 'portfolio', 'business', 'creative', 'landing', 'experimental', 'custom'] &&
         data.description is string && data.description.size() >= 30 && data.description.size() <= 4000 &&
         data.reference is string && data.reference.size() >= 12 && data.reference.size() <= 16 && data.reference.matches('^AID-[A-F0-9]{8}$') &&
-        data.status is string && data.status in ['new', 'reviewing', 'accepted', 'declined'] &&
+        data.status is string && data.status == 'new' &&
         data.consentGiven is bool && data.consentGiven == true &&
         data.consentVersion is string && data.consentVersion.size() >= 4 && data.consentVersion.size() <= 20 &&
         isValidAnswers(data.answers) &&
-        data.createdAt is timestamp &&
-        data.updatedAt is timestamp;
+        data.createdAt is timestamp && data.createdAt == request.time &&
+        data.updatedAt is timestamp && data.updatedAt == request.time;
     }
 
-    function isOwnerContentEdit() {
-      return existing().ownerId == request.auth.uid &&
-        !(existing().status in ['accepted', 'declined']) &&
-        incoming().status == existing().status &&
-        incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'answers', 'updatedAt']);
-    }
-
-    function isAdminStatusReview() {
-      return isAdmin() &&
-        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
-    }
-
-    // === Collections ===
-    match /admins/{adminId} {
-      allow get: if isVerifiedUser() && isValidId(adminId) && (request.auth.uid == adminId || isAdmin());
-      allow list, create, update, delete: if false;
-    }
-
+    // Write-once dropbox: visitors can submit validated ideas without login,
+    // while reads/updates/deletes remain completely blocked from client SDKs.
     match /submissions/{submissionId} {
-      allow get: if isVerifiedUser() && isValidId(submissionId) && (existing().ownerId == request.auth.uid || isAdmin());
-      allow list: if isVerifiedUser() && (resource.data.ownerId == request.auth.uid || isAdmin());
-
-      allow create: if isVerifiedUser() &&
-        isValidId(submissionId) &&
-        isValidSubmission(incoming()) &&
-        incoming().ownerId == request.auth.uid &&
-        incoming().ownerEmail == request.auth.token.email &&
-        incoming().status == 'new' &&
-        incoming().createdAt == request.time &&
-        incoming().updatedAt == request.time;
-
-      allow update: if isVerifiedUser() &&
-        isValidId(submissionId) &&
-        isValidSubmission(incoming()) &&
-        incoming().ownerId == existing().ownerId &&
-        incoming().ownerEmail == existing().ownerEmail &&
-        incoming().reference == existing().reference &&
-        incoming().consentGiven == existing().consentGiven &&
-        incoming().consentVersion == existing().consentVersion &&
-        incoming().createdAt == existing().createdAt &&
-        incoming().updatedAt == request.time &&
-        (isOwnerContentEdit() || isAdminStatusReview());
-
-      allow delete: if isVerifiedUser() &&
-        isValidId(submissionId) &&
-        (existing().ownerId == request.auth.uid || isAdmin());
+      allow read, update, delete: if false;
+      allow create: if isValidId(submissionId) && isValidSubmission(incoming());
     }
   }
 }

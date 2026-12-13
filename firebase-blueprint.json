@@ -2,23 +2,9 @@
   "entities": {
     "ProjectSubmission": {
       "title": "ProjectSubmission",
-      "description": "An individual website project submission created by a verified user.",
+      "description": "An individual website project submission sent without requiring user login.",
       "type": "object",
       "properties": {
-        "ownerId": {
-          "type": "string",
-          "description": "Firebase Auth UID of the submitter.",
-          "minLength": 1,
-          "maxLength": 128,
-          "pattern": "^[a-zA-Z0-9_\\-]+$"
-        },
-        "ownerEmail": {
-          "type": "string",
-          "format": "email",
-          "description": "Verified account email of the submitter.",
-          "minLength": 6,
-          "maxLength": 254
-        },
         "name": {
           "type": "string",
           "description": "Full name of the requester.",
@@ -92,8 +78,6 @@
         }
       },
       "required": [
-        "ownerId",
-        "ownerEmail",
         "name",
         "email",
         "language",
@@ -108,30 +92,12 @@
         "createdAt",
         "updatedAt"
       ]
-    },
-    "AdminUser": {
-      "title": "AdminUser",
-      "description": "Explicit admin allowlist entry keyed by Firebase Auth UID.",
-      "type": "object",
-      "properties": {
-        "email": {
-          "type": "string",
-          "format": "email",
-          "minLength": 6,
-          "maxLength": 254
-        }
-      },
-      "required": ["email"]
     }
   },
   "firestore": {
     "/submissions/{submissionId}": {
       "schema": { "$ref": "#/entities/ProjectSubmission" },
-      "description": "Project idea submissions owned by their submitter and reviewable by the administrator."
-    },
-    "/admins/{adminId}": {
-      "schema": { "$ref": "#/entities/AdminUser" },
-      "description": "Administrator directory documents managed out-of-band."
+      "description": "Write-once project idea submissions readable only in the Firebase Console."
     }
   }
 }
