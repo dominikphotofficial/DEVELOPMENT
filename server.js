@@ -69,7 +69,20 @@ app.all('/api/submit', async (req, res, next) => {
 
 // Keep backend/config files private while serving static site files directly from root.
 app.use(
-  ['/server.js', '/package.json', '/package-lock.json', '/functions', '/node_modules', '/.github', '/.env.example'],
+  [
+    '/server.js',
+    '/package.json',
+    '/package-lock.json',
+    '/functions',
+    '/node_modules',
+    '/.github',
+    '/.env.example',
+    '/eslint.config.js',
+    '/firestore.rules',
+    '/firebase-blueprint.json',
+    '/firebase.json',
+    '/security_spec.md',
+  ],
   (_req, res) => {
     res.status(404).sendFile(path.join(ROOT_DIR, '404.html'));
   },

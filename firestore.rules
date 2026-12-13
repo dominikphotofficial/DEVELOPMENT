@@ -1,13 +1,136 @@
 rules_version = '2';
-// The website never talks to Firestore directly, so clients get nothing.
-// Cloud Functions, the Trigger Email extension and the console bypass these rules.
-//
-// WARNING: deploying this replaces every rule in the database. If this Firebase project
-// is shared with another site, merge instead of overwriting (see README).
+
 service cloud.firestore {
   match /databases/{database}/documents {
+    // Global safety net: default deny
     match /{document=**} {
       allow read, write: if false;
+    }
+
+    // === Reusable Hardened Primitives ===
+    function isValidId(id) {
+      return id is string && id.size() >= 8 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'dominikphotofficial.lt@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidAnswers(answers) {
+      return answers is map &&
+        answers.keys().hasOnly([
+          'work', 'business', 'creative', 'action', 'experiment',
+          'purpose', 'audience', 'pages', 'references', 'domain',
+          'logo', 'style', 'technical'
+        ]) &&
+        (!('work' in answers) || (answers.work is string && answers.work.size() <= 1000)) &&
+        (!('business' in answers) || (answers.business is string && answers.business.size() <= 1000)) &&
+        (!('creative' in answers) || (answers.creative is string && answers.creative.size() <= 1000)) &&
+        (!('action' in answers) || (answers.action is string && answers.action.size() <= 1000)) &&
+        (!('experiment' in answers) || (answers.experiment is string && answers.experiment.size() <= 1000)) &&
+        (!('purpose' in answers) || (answers.purpose is string && answers.purpose.size() <= 1000)) &&
+        (!('audience' in answers) || (answers.audience is string && answers.audience.size() <= 1000)) &&
+        (!('pages' in answers) || (answers.pages is string && answers.pages.size() <= 1000)) &&
+        (!('references' in answers) || (answers.references is string && answers.references.size() <= 1000)) &&
+        (!('domain' in answers) || (answers.domain is string && answers.domain in ['yes', 'no', 'unsure'])) &&
+        (!('logo' in answers) || (answers.logo is string && answers.logo in ['yes', 'no', 'unsure'])) &&
+        (!('style' in answers) || (answers.style is string && answers.style.size() <= 1000)) &&
+        (!('technical' in answers) || (answers.technical is string && answers.technical.size() <= 1000));
+    }
+
+    function isValidSubmission(data) {
+      return data.keys().hasAll([
+          'ownerId', 'ownerEmail', 'name', 'email', 'language',
+          'title', 'category', 'description', 'reference', 'status',
+          'consentGiven', 'consentVersion', 'answers', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'ownerEmail', 'name', 'email', 'language',
+          'title', 'category', 'description', 'reference', 'status',
+          'consentGiven', 'consentVersion', 'answers', 'createdAt', 'updatedAt'
+        ]) &&
+        data.ownerId is string && isValidId(data.ownerId) &&
+        data.ownerEmail is string && data.ownerEmail.size() >= 6 && data.ownerEmail.size() <= 254 &&
+        data.name is string && data.name.size() >= 2 && data.name.size() <= 100 &&
+        data.email is string && data.email.size() >= 6 && data.email.size() <= 254 &&
+        data.language is string && data.language in ['en', 'lt', 'ru'] &&
+        data.title is string && data.title.size() >= 2 && data.title.size() <= 120 &&
+        data.category is string && data.category in ['personal', 'portfolio', 'business', 'creative', 'landing', 'experimental', 'custom'] &&
+        data.description is string && data.description.size() >= 30 && data.description.size() <= 4000 &&
+        data.reference is string && data.reference.size() >= 12 && data.reference.size() <= 16 && data.reference.matches('^AID-[A-F0-9]{8}$') &&
+        data.status is string && data.status in ['new', 'reviewing', 'accepted', 'declined'] &&
+        data.consentGiven is bool && data.consentGiven == true &&
+        data.consentVersion is string && data.consentVersion.size() >= 4 && data.consentVersion.size() <= 20 &&
+        isValidAnswers(data.answers) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isOwnerContentEdit() {
+      return existing().ownerId == request.auth.uid &&
+        !(existing().status in ['accepted', 'declined']) &&
+        incoming().status == existing().status &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'answers', 'updatedAt']);
+    }
+
+    function isAdminStatusReview() {
+      return isAdmin() &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+    }
+
+    // === Collections ===
+    match /admins/{adminId} {
+      allow get: if isVerifiedUser() && isValidId(adminId) && (request.auth.uid == adminId || isAdmin());
+      allow list, create, update, delete: if false;
+    }
+
+    match /submissions/{submissionId} {
+      allow get: if isVerifiedUser() && isValidId(submissionId) && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isVerifiedUser() && (resource.data.ownerId == request.auth.uid || isAdmin());
+
+      allow create: if isVerifiedUser() &&
+        isValidId(submissionId) &&
+        isValidSubmission(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().ownerEmail == request.auth.token.email &&
+        incoming().status == 'new' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser() &&
+        isValidId(submissionId) &&
+        isValidSubmission(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().ownerEmail == existing().ownerEmail &&
+        incoming().reference == existing().reference &&
+        incoming().consentGiven == existing().consentGiven &&
+        incoming().consentVersion == existing().consentVersion &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (isOwnerContentEdit() || isAdminStatusReview());
+
+      allow delete: if isVerifiedUser() &&
+        isValidId(submissionId) &&
+        (existing().ownerId == request.auth.uid || isAdmin());
     }
   }
 }

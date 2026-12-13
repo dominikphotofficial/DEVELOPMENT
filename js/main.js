@@ -6,6 +6,12 @@ initNavigation();
 initLanguageLinks();
 initMotion();
 
+import('./firebase.js')
+  .then(({ initFirebase }) => initFirebase())
+  .catch((err) => {
+    console.warn('Firebase initialization skipped:', err);
+  });
+
 if (document.querySelector('.steps')) {
   import('./process.js').then(({ initProcess }) => initProcess());
 }

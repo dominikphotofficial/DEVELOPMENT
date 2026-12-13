@@ -1259,3 +1259,70 @@ fieldset { border: 0; min-width: 0; }
   from { opacity: 0; transform: translateY(14px); }
   to { opacity: 1; transform: none; }
 }
+
+/* === 8. Firebase Auth & Submission Tracking === */
+.auth-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s2);
+  margin-top: var(--s3);
+  padding: var(--s2) var(--s3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.auth-bar-copy { min-width: 0; }
+.auth-bar-copy strong { display: block; font-size: var(--step--1); color: var(--text); }
+.submissions-panel {
+  margin-top: var(--s5);
+  padding-top: var(--s4);
+  border-top: 1px solid var(--line);
+}
+.submissions-panel h2 { font-size: var(--step-2); margin-bottom: var(--s3); }
+.submissions-list { display: grid; gap: var(--s2); }
+.submission-card {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  padding: var(--s3);
+  display: grid;
+  gap: 0.65rem;
+}
+.submission-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s1);
+}
+.status-tag {
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 0.2rem 0.5rem;
+  border-radius: 4px;
+  background: var(--bg-2);
+  color: var(--cobalt);
+  border: 1px solid var(--line);
+}
+.status-tag--reviewing { background: #e8eef7; color: var(--cobalt-deep); border-color: var(--cobalt-muted); }
+.status-tag--accepted { background: var(--cobalt); color: #ffffff; border-color: var(--cobalt); }
+.status-tag--declined { background: #faeae5; color: #9e2a2b; border-color: #ebc3b7; }
+.submission-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2);
+  padding-top: var(--s1);
+  border-top: 1px solid var(--line);
+}
+.submission-actions select {
+  min-height: 2.5rem;
+  padding: 0.35rem 0.75rem;
+  border: 1px solid var(--field-line);
+  border-radius: var(--radius);
+  background: var(--bg);
+  font-size: var(--step--1);
+}

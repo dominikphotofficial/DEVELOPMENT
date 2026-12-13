@@ -1,0 +1,137 @@
+{
+  "entities": {
+    "ProjectSubmission": {
+      "title": "ProjectSubmission",
+      "description": "An individual website project submission created by a verified user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the submitter.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerEmail": {
+          "type": "string",
+          "format": "email",
+          "description": "Verified account email of the submitter.",
+          "minLength": 6,
+          "maxLength": 254
+        },
+        "name": {
+          "type": "string",
+          "description": "Full name of the requester.",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Contact email address for replies.",
+          "minLength": 6,
+          "maxLength": 254
+        },
+        "language": {
+          "type": "string",
+          "enum": ["en", "lt", "ru"],
+          "description": "Preferred communication language."
+        },
+        "title": {
+          "type": "string",
+          "description": "Short project title.",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "category": {
+          "type": "string",
+          "enum": ["personal", "portfolio", "business", "creative", "landing", "experimental", "custom"],
+          "description": "Website category."
+        },
+        "description": {
+          "type": "string",
+          "description": "Detailed description of the website idea.",
+          "minLength": 30,
+          "maxLength": 4000
+        },
+        "reference": {
+          "type": "string",
+          "description": "Generated submission reference code.",
+          "minLength": 12,
+          "maxLength": 16,
+          "pattern": "^AID-[A-F0-9]{8}$"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["new", "reviewing", "accepted", "declined"],
+          "description": "Review status of the project submission."
+        },
+        "consentGiven": {
+          "type": "boolean",
+          "description": "Explicit privacy policy consent confirmation."
+        },
+        "consentVersion": {
+          "type": "string",
+          "description": "Consent policy version string.",
+          "minLength": 4,
+          "maxLength": 20
+        },
+        "answers": {
+          "type": "object",
+          "description": "Optional category-specific questionnaire answers."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-update timestamp."
+        }
+      },
+      "required": [
+        "ownerId",
+        "ownerEmail",
+        "name",
+        "email",
+        "language",
+        "title",
+        "category",
+        "description",
+        "reference",
+        "status",
+        "consentGiven",
+        "consentVersion",
+        "answers",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Explicit admin allowlist entry keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 6,
+          "maxLength": 254
+        }
+      },
+      "required": ["email"]
+    }
+  },
+  "firestore": {
+    "/submissions/{submissionId}": {
+      "schema": { "$ref": "#/entities/ProjectSubmission" },
+      "description": "Project idea submissions owned by their submitter and reviewable by the administrator."
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Administrator directory documents managed out-of-band."
+    }
+  }
+}
