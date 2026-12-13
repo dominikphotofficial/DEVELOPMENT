@@ -285,7 +285,7 @@ export async function initAdmin() {
           el('p', 'small muted', 'Submissions sent through the public project form will appear here for review.'),
         );
         const startLink = el('a', 'btn btn--ghost btn--small', 'Open project form');
-        startLink.href = '../pages/start.html';
+        startLink.href = './start.html';
         empty.append(startLink);
       } else {
         empty.append(
